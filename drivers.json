@@ -1,0 +1,10 @@
+{
+  "AMB-101": {
+    "name": "Sanjay Gupta",
+    "password_hash": "scrypt:32768:8:1$SSrromF4D3Vf4V4H$383b61b544f5de3e7c7e10611820fc018b850f8cf5afe2062cc1a23df115725c05e1e06e5fe6afd743bfbc780d389d56d548c8c614c34dccf80d81fa2b422413"
+  },
+  "AMB-102": {
+    "name": "Priya Sharma",
+    "password_hash": "scrypt:32768:8:1$CQbgfltsMyemzbS6$43175b519b745121118d5c2c352d28ff243c5210e1caeca05de06ba7bfca31fcf9c3b17ef854a3b82072b3ae6926a50f451ad9270464880f614dca7b10364e75"
+  }
+}

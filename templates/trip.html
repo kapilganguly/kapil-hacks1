@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Green Corridor - Trip Active</title>
+
+  <!-- Fonts + Bootstrap + Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root{
+      --bg:#031617;
+      --card-bg: rgba(255,255,255,0.02);
+      --muted: rgba(234,250,243,0.85);
+      --accent-1: #00c853;
+      --accent-2: #00bcd4;
+      --glass: rgba(255,255,255,0.03);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      background:
+        radial-gradient(900px 400px at 10% 10%, rgba(0,200,83,0.04), transparent),
+        radial-gradient(700px 350px at 90% 90%, rgba(0,188,212,0.03), transparent),
+        linear-gradient(180deg,var(--bg) 0%, #021617 100%);
+      color: var(--muted);
+      padding: 2rem;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    .center-stage{ max-width:1100px; margin: 0 auto; }
+
+    .trip-card{
+      background: var(--card-bg);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+    }
+
+    .trip-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:1rem;
+      padding:1.25rem 1.5rem;
+      background: linear-gradient(90deg, rgba(0,200,83,0.08), rgba(0,188,212,0.04));
+      border-bottom: 1px solid rgba(255,255,255,0.02);
+    }
+
+    .trip-title{ font-weight:800; font-size:1.15rem; color: #eafaf3 }
+    .trip-sub{ color: rgba(234,250,243,0.82); font-size:.95rem }
+
+    .header-actions .btn{ border-radius:10px; font-weight:700; }
+
+    .card-body{
+      padding: 1.5rem;
+    }
+
+    .status-large{
+      font-weight:800;
+      font-size:1.25rem;
+      color: #fff;
+      margin-bottom:.25rem;
+    }
+
+    .route-status{
+      font-size:1.1rem;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .progress-wrap{
+      margin-top:1rem;
+    }
+
+    .progress {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      overflow: visible;
+    }
+    .progress .progress-bar {
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      box-shadow: 0 8px 30px rgba(0,200,83,0.10);
+    }
+
+    .controls .btn-lg { border-radius:12px; font-weight:800; padding: .9rem 1.1rem; }
+    .btn-move{ background: linear-gradient(90deg,var(--accent-1),var(--accent-2)); border:none; color:#022; box-shadow:0 14px 40px rgba(0,200,83,0.08); }
+    .btn-end{ border-radius:12px; font-weight:800; border: 1px solid rgba(255,255,255,0.06); }
+
+    .meta-row{ display:flex; gap:1.25rem; margin-top: .75rem; color: rgba(234,250,243,0.78); }
+
+    /* small map card inside body */
+    #mini-map { height: 240px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); overflow:hidden; }
+
+    /* modal map tweaks */
+    .modal-content.bg-dark{ background: linear-gradient(180deg,#021617, #021a1a); color:var(--muted); border:none; }
+    #mapModal #map { height: 520px; border-radius:6px; }
+
+    /* responsive */
+    @media (max-width:800px){
+      .meta-row{ flex-direction:column; gap:.5rem; }
+      #mini-map{ height:220px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="center-stage">
+    <div class="trip-card">
+      <div class="trip-header">
+        <div>
+          <div class="trip-title">TRIP ACTIVE</div>
+          <div class="trip-sub">Police notified · Green corridor requested</div>
+        </div>
+
+        <div class="header-actions d-flex align-items-center">
+          <a href="/ticket" class="btn btn-sm btn-outline-light me-2"><i class="bi bi-plus-circle"></i> New Trip</a>
+          <a href="/dashboard" class="btn btn-sm btn-outline-info me-2"><i class="bi bi-speedometer2"></i> Dashboard</a>
+          <button id="logout-button" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="d-flex align-items-start gap-4 flex-column flex-md-row">
+          <!-- left column -->
+          <div style="flex:1">
+            <div class="status-large">Police Notified · Green Corridor Active ✔</div>
+            <div class="route-status" id="route-status">At Point 1 of 10 — <span id="coords">12.9600, 77.6483</span></div>
+
+            <div class="progress-wrap">
+              <div class="progress mt-3" role="progressbar" aria-label="Trip progress">
+                <div id="tripProgress" class="progress-bar" style="width:0%"></div>
+              </div>
+              <div class="meta-row">
+                <div>ETA: <strong id="eta">12 mins</strong></div>
+                <div>Distance left: <strong id="distance-left">6.2 km</strong></div>
+                <div>Ambulance: <strong>AMB-101</strong></div>
+              </div>
+            </div>
+
+            <div class="controls mt-4 d-grid gap-3">
+              <button id="move-button" class="btn btn-lg btn-move"><i class="bi bi-arrow-right-circle me-2"></i> Move to Next Point</button>
+              <button id="view-map" class="btn btn-outline-light btn-lg"><i class="bi bi-map me-2"></i> View Map</button>
+              <button id="end-button" class="btn btn-outline-danger btn-lg"><i class="bi bi-flag-fill me-2"></i> END TRIP</button>
+            </div>
+          </div>
+
+          <!-- right column mini-map -->
+          <div style="width:360px">
+            <div style="font-weight:800; margin-bottom:.5rem">Trip Route Preview</div>
+            <div id="mini-map"></div>
+            <div style="margin-top:.65rem; color:var(--muted); font-size:.95rem">
+              <div>Driver: <strong>R. Sharma</strong></div>
+              <div>Current Status: <strong id="current-status-text">En route</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map modal -->
+  <div class="modal fade" id="mapModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header">
+          <h5 class="modal-title">Route Map — Live</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div id="map"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Close</button>
+          <button id="modal-end" type="button" class="btn btn-danger">End Trip & Return</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet + Bootstrap JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Check if we have a valid trip_id, if not redirect back to ticket
+    const tripId = sessionStorage.getItem('current_trip_id');
+    if (!tripId) {
+      console.warn('No trip_id found in sessionStorage, redirecting to ticket page');
+      alert('No active trip found. Redirecting to ticket page.');
+      window.location.href = '/ticket';
+    }
+    
+    // ROUTE: replace with server-provided route when available
+    // Try to load route from sessionStorage first, otherwise use default
+    let ROUTE_DATA;
+    try {
+      const savedRoute = sessionStorage.getItem('route_data');
+      if (savedRoute) {
+        ROUTE_DATA = JSON.parse(savedRoute);
+        console.log('Loaded route data from sessionStorage');
+      } else {
+        // Default route data
+        ROUTE_DATA = [
+          {"lat": 12.9600, "lon": 77.6483}, {"lat": 12.9580, "lon": 77.6475},
+          {"lat": 12.9565, "lon": 77.6460}, {"lat": 12.9540, "lon": 77.6420},
+          {"lat": 12.9520, "lon": 77.6390}, {"lat": 12.9490, "lon": 77.6350},
+          {"lat": 12.9460, "lon": 77.6300}, {"lat": 12.9430, "lon": 77.6250},
+          {"lat": 12.9400, "lon": 77.6200}, {"lat": 12.9380, "lon": 77.6187}
+        ];
+      }
+    } catch (e) {
+      console.error('Error loading route data:', e);
+      // Fallback to default
+      ROUTE_DATA = [
+        {"lat": 12.9600, "lon": 77.6483}, {"lat": 12.9580, "lon": 77.6475},
+        {"lat": 12.9565, "lon": 77.6460}, {"lat": 12.9540, "lon": 77.6420},
+        {"lat": 12.9520, "lon": 77.6390}, {"lat": 12.9490, "lon": 77.6350},
+        {"lat": 12.9460, "lon": 77.6300}, {"lat": 12.9430, "lon": 77.6250},
+        {"lat": 12.9400, "lon": 77.6200}, {"lat": 12.9380, "lon": 77.6187}
+      ];
+    }
+
+    const totalPoints = ROUTE_DATA.length;
+    // Get initial index from sessionStorage or default to 0
+    let idx = parseInt(sessionStorage.getItem('current_route_index') || '0', 10);
+    
+    console.log('Trip page loaded - trip_id:', tripId, 'route_index:', idx, 'total_points:', totalPoints);
+    const progressBar = document.getElementById('tripProgress');
+    const routeStatus = document.getElementById('route-status');
+    const coordsText = document.getElementById('coords');
+    const etaText = document.getElementById('eta');
+    const distLeftText = document.getElementById('distance-left');
+    const currentStatusText = document.getElementById('current-status-text');
+    const moveBtn = document.getElementById('move-button');
+    const endBtn = document.getElementById('end-button');
+
+    // Map initialization (mini map)
+    const currentPoint = ROUTE_DATA[idx];
+    const miniMap = L.map('mini-map', { zoomControl: false }).setView([currentPoint.lat, currentPoint.lon], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution: '' }).addTo(miniMap);
+    const latlngs = ROUTE_DATA.map(p=>[p.lat,p.lon]);
+    const line = L.polyline(latlngs, { color: '#00c853', weight:5, opacity:0.9 }).addTo(miniMap);
+    const startMarker = L.circleMarker(latlngs[0], { radius:8, color:'#00c853', fill:true, fillOpacity:1 }).addTo(miniMap).bindPopup('Start');
+    const destMarker = L.circleMarker(latlngs[latlngs.length-1], { radius:8, color:'#00bcd4', fill:true, fillOpacity:1 }).addTo(miniMap).bindPopup('Destination');
+    let currentMarker = L.marker(latlngs[idx]).addTo(miniMap).bindPopup('Current');
+
+    miniMap.fitBounds(line.getBounds(), { padding: [30,30] });
+
+    // Modal map (initialized on show)
+    let modalMap = null, modalLine = null, modalCurrentMarker = null;
+    const mapModalEl = document.getElementById('mapModal');
+    mapModalEl.addEventListener('shown.bs.modal', ()=> {
+      if(!modalMap){
+        modalMap = L.map('map').setView(latlngs[0], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution: '' }).addTo(modalMap);
+        modalLine = L.polyline(latlngs, { color: '#00c853', weight:6, opacity:0.9 }).addTo(modalMap);
+        modalCurrentMarker = L.marker(latlngs[idx]).addTo(modalMap).bindPopup('Current position');
+        modalMap.fitBounds(modalLine.getBounds(), { padding:[40,40] });
+      } else {
+        modalMap.invalidateSize();
+        modalMap.setView(latlngs[idx], 13);
+        modalCurrentMarker.setLatLng(latlngs[idx]);
+        modalMap.fitBounds(modalLine.getBounds(), { padding:[40,40] });
+      }
+    });
+
+    // helpers
+    function updateUI(){
+      const point = ROUTE_DATA[idx];
+      const humanIdx = idx + 1;
+      routeStatus.textContent = `At Point ${humanIdx} of ${totalPoints} — `;
+      coordsText.textContent = `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
+      routeStatus.appendChild(coordsText);
+
+      const pct = Math.round((humanIdx / totalPoints) * 100);
+      progressBar.style.width = pct + '%';
+
+      // Simple ETA calculation: baseline 12 min for full route => scale
+      const baseTotalMins = 12;
+      const leftMins = Math.max(0, Math.round(baseTotalMins * ( (totalPoints - humanIdx) / totalPoints )));
+      etaText.textContent = `${leftMins} mins`;
+
+      // dummy distance left (replace with real calculation)
+      const totalDistKm = 6.2;
+      const leftKm = (totalDistKm * (totalPoints - humanIdx) / totalPoints).toFixed(1);
+      distLeftText.textContent = `${leftKm} km`;
+
+      // update markers
+      currentMarker.setLatLng([point.lat, point.lon]);
+      if(modalCurrentMarker) modalCurrentMarker.setLatLng([point.lat, point.lon]);
+
+      // update button states
+      if(idx >= totalPoints - 1){
+        moveBtn.disabled = true;
+        moveBtn.textContent = 'Reached Destination';
+        currentStatusText.textContent = 'Arrived';
+      } else {
+        moveBtn.disabled = false;
+        moveBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i> Move to Next Point';
+        currentStatusText.textContent = 'En route';
+      }
+    }
+
+    // initial render
+    updateUI();
+
+    // Move to next point action
+    moveBtn.addEventListener('click', async ()=>{
+      if(idx >= totalPoints - 1) return;
+      // disable and show quick animation/feedback
+      moveBtn.disabled = true;
+      moveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Updating...';
+
+      try{
+        // Get trip_id from sessionStorage
+        const tripId = sessionStorage.getItem('current_trip_id');
+        if (!tripId) {
+          showToast('No active trip found', 'danger');
+          moveBtn.disabled = false;
+          moveBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i> Move to Next Point';
+          return;
+        }
+
+        // Advance index first
+        idx = Math.min(totalPoints - 1, idx + 1);
+        const nextLocation = ROUTE_DATA[idx];
+        
+        // Call real API endpoint
+        const response = await fetch('/api/trip/update', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            trip_id: tripId,
+            location: {lat: nextLocation.lat, lon: nextLocation.lon},
+            latitude: nextLocation.lat,
+            longitude: nextLocation.lon
+          })
+        });
+
+        if (response.ok) {
+          // Update sessionStorage
+          sessionStorage.setItem('current_route_index', idx);
+          updateUI();
+          showToast('Moved to next point', 'success');
+        } else {
+          // Revert index on failure
+          idx = Math.max(0, idx - 1);
+          const result = await response.json();
+          showToast(result.message || 'Failed to update position — try again', 'danger');
+        }
+      } catch(err){
+        console.error('Error updating location:', err);
+        // Revert index on error
+        idx = Math.max(0, idx - 1);
+        showToast('Failed to update position — check connection', 'danger');
+      } finally {
+        // re-enable if not at end
+        if(idx < totalPoints - 1){
+          moveBtn.disabled = false;
+          moveBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i> Move to Next Point';
+        }
+      }
+    });
+
+    // View map modal
+    document.getElementById('view-map').addEventListener('click', ()=>{
+      const modal = new bootstrap.Modal(mapModalEl);
+      modal.show();
+    });
+
+    // End trip: show Bootstrap modal confirm (we'll reuse confirm pattern but nicer)
+    endBtn.addEventListener('click', ()=>{
+      // create nice confirm modal programmatically
+      const html = `
+        <div class="modal fade" id="confirmEndModal" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white">
+              <div class="modal-header">
+                <h5 class="modal-title">Confirm End Trip</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                <p>Are you sure you want to end this trip? This will notify the control room and finalize the trip.</p>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button>
+                <button id="confirm-end" type="button" class="btn btn-danger">End Trip</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = html;
+      document.body.appendChild(wrapper);
+      const modalEl = wrapper.querySelector('#confirmEndModal');
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+
+      modalEl.addEventListener('hidden.bs.modal', ()=> { wrapper.remove(); }, { once:true });
+
+      modalEl.querySelector('#confirm-end').addEventListener('click', async ()=>{
+        // disable button to prevent double clicks
+        const btn = modalEl.querySelector('#confirm-end');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Ending...';
+
+        try{
+          // Get trip_id from sessionStorage
+          const tripId = sessionStorage.getItem('current_trip_id');
+          if (!tripId) {
+            showToast('No active trip found', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = 'End Trip';
+            modal.hide();
+            setTimeout(()=> window.location.href = '/ticket', 500);
+            return;
+          }
+
+          // Call real API endpoint
+          const response = await fetch('/api/trip/end', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ trip_id: tripId })
+          });
+
+          if (response.ok) {
+            // Clear sessionStorage
+            sessionStorage.removeItem('current_trip_id');
+            sessionStorage.removeItem('current_route_index');
+            
+            modal.hide();
+            showToast('Trip ended — returning to ticket page', 'success');
+
+            // redirect after brief pause so user sees toast
+            setTimeout(()=> window.location.href = '/ticket', 1200);
+          } else {
+            const result = await response.json();
+            showToast(result.message || 'Failed to end trip — try again', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = 'End Trip';
+          }
+        } catch(e){
+          console.error('Error ending trip:', e);
+          showToast('Failed to end trip — check connection', 'danger');
+          btn.disabled = false;
+          btn.innerHTML = 'End Trip';
+        }
+      });
+    });
+
+    // Logout button with confirmation
+    document.getElementById('logout-button').addEventListener('click', async ()=>{
+      if(confirm('Are you sure you want to logout?')){
+        try {
+          await fetch('/api/logout', { method: 'POST' });
+          // Clear sessionStorage on logout
+          sessionStorage.removeItem('current_trip_id');
+          sessionStorage.removeItem('current_route_index');
+          window.location.href = '/';
+        } catch (error) {
+          console.error('Logout error:', error);
+          // Still redirect even if API call fails
+          sessionStorage.removeItem('current_trip_id');
+          sessionStorage.removeItem('current_route_index');
+          window.location.href = '/';
+        }
+      }
+    });
+
+    // Modal footer "End Trip & Return" also ends trip
+    document.getElementById('modal-end').addEventListener('click', async ()=>{
+      const btn = document.getElementById('modal-end');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Ending...';
+      
+      try {
+        // Get trip_id from sessionStorage
+        const tripId = sessionStorage.getItem('current_trip_id');
+        if (!tripId) {
+          showToast('No active trip found', 'danger');
+          const mapModal = bootstrap.Modal.getInstance(document.getElementById('mapModal'));
+          if(mapModal) mapModal.hide();
+          setTimeout(()=> window.location.href = '/ticket', 500);
+          return;
+        }
+
+        // Call real API endpoint
+        const response = await fetch('/api/trip/end', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ trip_id: tripId })
+        });
+
+        if (response.ok) {
+          // Clear sessionStorage
+          sessionStorage.removeItem('current_trip_id');
+          sessionStorage.removeItem('current_route_index');
+          
+          const mapModal = bootstrap.Modal.getInstance(document.getElementById('mapModal'));
+          if(mapModal) mapModal.hide();
+          showToast('Trip ended — returning to ticket page', 'success');
+          setTimeout(()=> window.location.href = '/ticket', 1000);
+        } else {
+          const result = await response.json();
+          showToast(result.message || 'Failed to end trip', 'danger');
+          btn.disabled = false;
+          btn.innerHTML = 'End Trip & Return';
+        }
+      } catch (error) {
+        console.error('Error ending trip:', error);
+        showToast('Failed to end trip — check connection', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = 'End Trip & Return';
+      }
+    });
+
+    // Simple toast system using Bootstrap to show feedback
+    function showToast(message, type='info'){
+      const toastId = 'app-toast';
+      let container = document.getElementById('toast-container');
+      if(!container){
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.style.position = 'fixed';
+        container.style.right = '18px';
+        container.style.bottom = '18px';
+        container.style.zIndex = 1080;
+        document.body.appendChild(container);
+      }
+
+      const toastEl = document.createElement('div');
+      toastEl.className = 'toast align-items-center text-bg-' + (type==='success'?'success':(type==='danger'?'danger':'secondary')) + ' border-0';
+      toastEl.setAttribute('role','alert');
+      toastEl.setAttribute('aria-live','assertive');
+      toastEl.setAttribute('aria-atomic','true');
+      toastEl.style.minWidth = '220px';
+      toastEl.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">${message}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>`;
+      container.appendChild(toastEl);
+      const bsToast = new bootstrap.Toast(toastEl, { delay: 2800 });
+      bsToast.show();
+      toastEl.addEventListener('hidden.bs.toast', ()=> toastEl.remove());
+    }
+
+  </script>
+</body>
+</html>

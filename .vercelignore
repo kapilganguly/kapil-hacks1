@@ -1,0 +1,21 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.env
+.venv
+static copy/
+driver_app.py
+police_dashboard.py
+set_password.py
+start_server.py
+live_data.json
+live_location.json
+

@@ -1,0 +1,5 @@
+/* This class will be added by auth.js to trigger the fade-out */
+body.fade-out {
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+}

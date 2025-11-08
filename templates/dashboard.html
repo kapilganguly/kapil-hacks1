@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Green Corridor | Control Room</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root{
+      --bg-1: #041018;            /* deep navy */
+      --bg-2: #072726;            /* teal dark */
+      --card: rgba(255,255,255,0.04);
+      --glass: rgba(255,255,255,0.03);
+      --accent-1: #00c853;       /* green */
+      --accent-2: #00bcd4;       /* teal */
+      --muted: rgba(255,255,255,0.7);
+      --success: #3ad29f;
+    }
+
+    html,body{height:100%;}
+    body{
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,var(--bg-1) 0%, #02161a 40%, #041a1c 100%);
+      color: #eafaf3;
+      padding: 1rem;
+    }
+
+    /* Layout */
+    .app-shell{ display:grid; grid-template-columns: 320px 1fr; gap:1.25rem; align-items:start; }
+
+    /* Sidebar */
+    .sidebar{ background: var(--card); border-radius:14px; padding:1rem; border:1px solid rgba(255,255,255,0.03); height: calc(100vh - 2rem); overflow:auto; }
+    .brand{ display:flex; gap:0.75rem; align-items:center; margin-bottom:1rem }
+    .brand .logo{ width:48px; height:48px; border-radius:10px; display:grid; place-items:center; font-weight:800; font-size:18px; background: linear-gradient(135deg,var(--accent-1),var(--accent-2)); box-shadow:0 10px 30px rgba(0,200,83,0.08); }
+    .nav-section{ margin-top:1rem }
+    .nav-link.custom{ color:var(--muted); border-radius:8px; padding:.6rem; display:flex; gap:.75rem; align-items:center; text-decoration:none; }
+    .nav-link.custom.active{ background: linear-gradient(90deg, rgba(0,200,83,0.06), rgba(0,188,212,0.04)); color:white; font-weight:700 }
+
+    /* Header / top bar */
+    .topbar{ display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:0.75rem }
+    .search-input{ background:var(--glass); border-radius:10px; border:1px solid rgba(255,255,255,0.04); padding:.5rem .75rem; color:var(--muted); }
+
+    /* Metric cards */
+    .metrics{ display:grid; grid-template-columns: repeat(3, 1fr); gap:1rem; margin-bottom:1rem }
+    .metric-card{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06)); padding:1rem; border-radius:12px; border:1px solid rgba(255,255,255,0.03); box-shadow: 0 10px 30px rgba(2,6,23,0.6); }
+    .metric-title{ font-size:.9rem; color:var(--muted) }
+    .metric-value{ font-size:1.8rem; font-weight:800; margin-top:.25rem }
+    .metric-sub{ font-size:.82rem; color:rgba(255,255,255,0.65) }
+
+    /* Map card */
+    .card-map{ height: 70vh; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.04); }
+    #map{ width:100%; height:100%; }
+
+    /* Incident list */
+    .incident{ background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(0,0,0,0.04)); border-radius:10px; padding:.75rem; border:1px solid rgba(255,255,255,0.02); margin-bottom:.6rem }
+    .incident .title{ font-weight:700 }
+    .incident .meta{ font-size:.82rem; color:rgba(255,255,255,0.65) }
+
+    .cta-btn{ border-radius:10px; padding:.6rem .85rem; font-weight:700; }
+
+    /* small responsive tweaks */
+    @media (max-width: 1000px){ .app-shell{ grid-template-columns: 1fr; } .metrics{ grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 600px){ .metrics{ grid-template-columns: 1fr } }
+
+    /* subtle animations */
+    .pulse{ animation: pulse 2.4s infinite; }
+    @keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(0,200,83,0.08)} 70%{ box-shadow:0 0 0 12px rgba(0,200,83,0)} 100%{ box-shadow:0 0 0 0 rgba(0,200,83,0)} }
+
+  </style>
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <div class="brand">
+          <div class="logo">GC</div>
+          <div>
+            <div style="font-weight:800; font-size:1.05rem">Green Corridor — Control Room</div>
+            <div style="font-size:.85rem; color:var(--muted)">Live city operations dashboard</div>
+          </div>
+        </div>
+
+        <input class="search-input" placeholder="Search by ambulance, incident or area" />
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <div class="text-end me-2" style="font-size:.9rem; color:var(--muted)">
+          <div id="clock"></div>
+          <div style="font-size:.78rem">Status: <span id="sys-status" class="badge bg-success">All systems nominal</span></div>
+        </div>
+        <a href="/ticket" class="btn btn-outline-info cta-btn"><i class="bi bi-ticket-perforated me-2"></i>Driver Portal</a>
+        <a href="/" class="btn btn-outline-light cta-btn"><i class="bi bi-box-arrow-right me-2"></i>Login</a>
+      </div>
+    </div>
+
+    <div class="app-shell mt-3">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <h6 class="mb-2" style="font-weight:800">Controls</h6>
+        <div class="nav-section">
+          <a href="/dashboard" class="nav-link custom active"><i class="bi bi-speedometer2"></i> Dashboard</a>
+          <a href="/ticket" class="nav-link custom"><i class="bi bi-ticket-perforated"></i> Driver Portal</a>
+          <a href="/trip" class="nav-link custom"><i class="bi bi-truck"></i> Active Trips</a>
+          <a href="#" class="nav-link custom"><i class="bi bi-geo-alt-fill"></i> Incidents</a>
+        </div>
+
+        <div class="mt-4">
+          <h6 style="font-weight:700">Live Filters</h6>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" value="" id="filter-critical" checked>
+            <label class="form-check-label" for="filter-critical">Show critical incidents</label>
+          </div>
+          <div class="form-check mt-1">
+            <input class="form-check-input" type="checkbox" value="" id="filter-ambulances" checked>
+            <label class="form-check-label" for="filter-ambulances">Show ambulances</label>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h6 style="font-weight:700">Quick Actions</h6>
+          <button class="btn btn-success w-100 mb-2" id="dispatchBtn"><i class="bi bi-lightning-charge me-2"></i>Dispatch Nearest</button>
+          <button class="btn btn-outline-light w-100" id="notifyBtn"><i class="bi bi-bell me-2"></i>Send Broadcast</button>
+        </div>
+
+        <div class="mt-4">
+          <h6 style="font-weight:700">Emergency Contact</h6>
+          <div style="display:flex; gap:.6rem; align-items:center; margin-top:.5rem">
+            <div style="width:44px; height:44px; border-radius:10px; background:linear-gradient(90deg,var(--accent-1),var(--accent-2)); display:grid; place-items:center; font-weight:800">📞</div>
+            <div>
+              <div style="font-weight:700">Control Room</div>
+              <div style="font-size:.85rem; color:var(--muted)">+91 98765 43210</div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Main content -->
+      <main>
+        <div class="metrics">
+          <div class="metric-card">
+            <div class="metric-title">Active Incidents</div>
+            <div class="metric-value" id="active-incidents">0</div>
+            <div class="metric-sub">Critical · <span id="critical-count">0</span></div>
+          </div>
+
+          <div class="metric-card pulse">
+            <div class="metric-title">Available Ambulances</div>
+            <div class="metric-value" id="available-amb">0</div>
+            <div class="metric-sub">En route · Standby</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-title">Avg Response Time</div>
+            <div class="metric-value" id="avg-response">0m</div>
+            <div class="metric-sub">Last 24 hours</div>
+          </div>
+        </div>
+
+        <div class="card-map mb-3">
+          <div id="map"></div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-8">
+            <div style="font-weight:800; margin-bottom:.6rem">Recent Incidents</div>
+            <div id="incidents-list">
+              <!-- incidents injected here -->
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div style="font-weight:800; margin-bottom:.6rem">Live Timeline</div>
+            <div class="incident">
+              <div class="title">12:03 — Ambulance AMB-101 en route</div>
+              <div class="meta">ETA 8 mins · Driver: R. Sharma</div>
+            </div>
+            <div class="incident">
+              <div class="title">11:58 — New critical incident reported</div>
+              <div class="meta">Area: Sector 21 · Priority: High</div>
+            </div>
+            <div class="incident">
+              <div class="title">11:22 — Traffic cleared at Ring Road</div>
+              <div class="meta">Traffic crew: Team B</div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // Demo data (replace with real-time endpoints or websockets)
+    const demoAmbulances = [
+      { id: 'AMB-101', lat: 28.7041, lng: 77.1025, status: 'en route' },
+      { id: 'AMB-102', lat: 28.7090, lng: 77.1150, status: 'standby' },
+      { id: 'AMB-103', lat: 28.7000, lng: 77.0900, status: 'available' }
+    ];
+
+    const demoIncidents = [
+      { id: 1, title: 'Critical — Cardiac arrest', area: 'Sector 21', lat:28.7055, lng:77.1100, priority: 'critical', time: '11:58' },
+      { id: 2, title: 'Road accident — multiple vehicles', area: 'Ring Road', lat:28.7098, lng:77.0950, priority: 'high', time: '11:22' }
+    ];
+
+    // Initialize map
+    const map = L.map('map', { zoomControl: true }).setView([28.7041, 77.1025], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '' }).addTo(map);
+
+    const ambLayer = L.layerGroup().addTo(map);
+    const incidentLayer = L.layerGroup().addTo(map);
+
+    function renderAmbulances(){
+      ambLayer.clearLayers();
+      demoAmbulances.forEach(a=>{
+        const marker = L.circleMarker([a.lat,a.lng], { radius:10, color: a.status==='en route' ? '#ffdd57' : '#00c853', fillOpacity:0.9, weight:2 }).addTo(ambLayer);
+        marker.bindPopup(`<b>${a.id}</b><br>${a.status}`);
+      });
+      document.getElementById('available-amb').textContent = demoAmbulances.length;
+    }
+
+    function renderIncidents(){
+      incidentLayer.clearLayers();
+      const list = document.getElementById('incidents-list'); list.innerHTML = '';
+      demoIncidents.forEach(it =>{
+        const el = document.createElement('div'); el.className='incident';
+        el.innerHTML = `<div class="title">${it.time} — ${it.title}</div><div class="meta">Area: ${it.area} · Priority: ${it.priority}</div>`;
+        list.appendChild(el);
+
+        const iconColor = it.priority==='critical' ? '#dc3545' : '#ffdd57';
+        const marker = L.marker([it.lat,it.lng], { title: it.title }).addTo(incidentLayer);
+        marker.bindPopup(`<b>${it.title}</b><br>${it.area}<br><small>Priority: ${it.priority}</small>`);
+        // Add colored circle
+        L.circle([it.lat,it.lng], { radius: 120, color: iconColor, weight:2, fillOpacity:0.04 }).addTo(incidentLayer);
+      });
+      document.getElementById('active-incidents').textContent = demoIncidents.length;
+      document.getElementById('critical-count').textContent = demoIncidents.filter(i=>i.priority==='critical').length;
+    }
+
+    renderAmbulances(); renderIncidents();
+
+    // Live clock
+    function updateClock(){
+      const d = new Date();
+      document.getElementById('clock').textContent = d.toLocaleString();
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    // Buttons
+    document.getElementById('dispatchBtn').addEventListener('click', ()=>{
+      alert('Dispatching nearest available ambulance... (demo)');
+    });
+    document.getElementById('notifyBtn').addEventListener('click', ()=>{
+      alert('Broadcast sent to all units. (demo)');
+    });
+
+    // Filters
+    document.getElementById('filter-critical').addEventListener('change',(e)=>{
+      if(e.target.checked){ incidentLayer.addTo(map);} else { incidentLayer.remove(); }
+    });
+    document.getElementById('filter-ambulances').addEventListener('change',(e)=>{
+      if(e.target.checked){ ambLayer.addTo(map);} else { ambLayer.remove(); }
+    });
+
+    // Example: simulate new incident after few seconds (demo of trends / real-time)
+    setTimeout(()=>{
+      demoIncidents.push({ id:3, title: 'Collapsed building — rescue needed', area: 'Market Road', lat:28.6975, lng:77.1080, priority:'critical', time: new Date().toLocaleTimeString().slice(0,5) });
+      renderIncidents();
+    }, 7000);
+
+  </script>
+</body>
+</html>

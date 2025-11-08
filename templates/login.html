@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Green Corridor — Driver Login</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    :root{
+      /* New color theme: fresh greens & teal */
+      --accent-1: #00c853; /* vivid green */
+      --accent-2: #00bcd4; /* teal */
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.9);
+      --card-bg: linear-gradient(135deg, rgba(255,255,255,0.02), rgba(0,0,0,0.14));
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family: 'Inter', 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1000px 500px at 10% 20%, rgba(0,200,83,0.06), transparent),
+                  radial-gradient(900px 450px at 90% 80%, rgba(0,188,212,0.04), transparent),
+                  linear-gradient(180deg,#031617 0%, #042025 50%, #021617 100%);
+      color: white;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding: 2rem;
+    }
+
+    /* center layout */
+    .stage{
+      min-height: calc(100vh - 4rem);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:2rem;
+      padding:2rem;
+    }
+
+    /* Card */
+    .card-modern{
+      width:100%;
+      max-width:440px;
+      border-radius:18px;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px) saturate(120%);
+      box-shadow: 0 8px 30px rgba(2,10,10,0.7), inset 0 1px 0 rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      padding:1.25rem;
+      transform: translateY(0);
+      transition: transform .35s ease, box-shadow .35s ease;
+    }
+    .card-modern:hover{ transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,200,83,0.08); }
+
+    .brand{
+      display:flex; align-items:center; gap:.75rem; margin-bottom:0.25rem;
+    }
+    .brand .logo{
+      width:56px; height:56px; border-radius:12px; display:grid; place-items:center;
+      background: linear-gradient(135deg,var(--accent-1), var(--accent-2));
+      box-shadow: 0 6px 20px rgba(0,200,83,0.12);
+      font-weight:800; color:white; font-size:22px;
+    }
+    .brand h1{ font-size:1.25rem; margin:0; letter-spacing:-0.2px; }
+    .brand p{ margin:0; font-size:.85rem; color:var(--muted); opacity:0.9 }
+
+    .headline{ font-weight:800; font-size:1.6rem; margin: .6rem 0 1rem 0; color:var(--muted) }
+
+    label.form-label{ font-weight:600; font-size:.95rem; color: #eafaf3; }
+    .form-control{
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius:12px; padding:1rem 1rem; color:#fff; font-size:1rem;
+      transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .form-control::placeholder{ color: rgba(255,255,255,0.5); }
+    .form-control:focus{
+      border-color: rgba(0,200,83,0.95); box-shadow: 0 8px 30px rgba(0,188,212,0.06); outline:none; transform: translateY(-2px);
+    }
+
+    .input-group .input-icon{ position:absolute; left:12px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.65); }
+    .input-with-icon{ position:relative; }
+    .input-with-icon .form-control{ padding-left:3rem; }
+
+    .btn-primary-modern{
+      border-radius:12px; font-weight:700; padding: .95rem 1.1rem; font-size:1.05rem;
+      background: linear-gradient(90deg,var(--accent-1), var(--accent-2)); border: none; box-shadow: 0 10px 30px rgba(0,200,83,0.12);
+    }
+    .btn-primary-modern:hover{ transform: translateY(-2px); }
+
+    .muted{ color:rgba(255,255,255,0.85); font-size:.92rem }
+
+    .sub-card{
+      width:100%; max-width:320px; border-radius:14px; padding:1rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+      border:1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+    }
+
+    .sep{ height:1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent); margin:1rem 0; }
+
+    .alert-inline{ font-weight:700; color:#dfffe1; }
+
+    .help-list li{ margin-bottom:.5rem }
+
+    footer.small{ color:rgba(255,255,255,0.7); font-size:.82rem; margin-top:1rem }
+
+    @media (max-width: 940px){
+      .stage{ flex-direction:column; padding:1rem }
+      .sub-card{ max-width:540px }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="stage">
+
+    <!-- Main Login Card -->
+    <div class="card-modern">
+      <div class="brand">
+        <div class="logo">GC</div>
+        <div>
+          <h1 class="mb-0">Green Corridor</h1>
+          <p class="mb-0">Driver portal — quick & secure</p>
+        </div>
+      </div>
+
+      <h2 class="headline">🚑 Driver Login</h2>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3 input-with-icon">
+          <i class="bi bi-truck input-icon"></i>
+          <label for="ambulance_no" class="form-label">Ambulance No.</label>
+          <input type="text" class="form-control form-control-lg" id="ambulance_no" name="ambulance_no" placeholder="e.g., AMB-101" required>
+        </div>
+
+        <div class="mb-3 input-with-icon">
+          <i class="bi bi-lock input-icon"></i>
+          <label for="password" class="form-label">Password</label>
+          <input type="password" class="form-control form-control-lg" id="password" name="password" placeholder="Your secure password" required>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="remember">
+            <label class="form-check-label muted" for="remember">Remember me</label>
+          </div>
+          <a href="#" class="muted" style="text-decoration:none;">Forgot password?</a>
+        </div>
+
+        <div id="alert-placeholder" class="mb-3" aria-live="polite"></div>
+
+        <div class="d-grid mb-2">
+          <button type="submit" class="btn btn-primary-modern">Login</button>
+        </div>
+
+        <div class="text-center muted">OR</div>
+
+        <div class="d-grid mt-3">
+          <button type="button" class="btn btn-outline-light btn-lg" id="emergencyBtn"><i class="bi bi-telephone-fill me-2"></i>Emergency Call</button>
+        </div>
+
+      </form>
+
+      <div class="sep"></div>
+
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="muted">Need help?</div>
+          <div class="small muted">Contact operations or check your ambulance details.</div>
+        </div>
+        <div class="text-end">
+          <div class="small muted">v1.0</div>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- Side / Info Card -->
+    <div class="sub-card">
+      <h5 style="margin-bottom:.35rem">Why use Green Corridor?</h5>
+      <p class="muted small">Fast priority routing and verified driver access — get the ambulance moving without delays.</p>
+
+      <div class="sep"></div>
+
+      <h6 class="mb-2">Quick tips</h6>
+      <ul class="help-list muted small">
+        <li><i class="bi bi-check2-circle me-2"></i> Keep your ambulance number handy (AMB-XXX)</li>
+        <li><i class="bi bi-check2-circle me-2"></i> Use a strong password — at least 8 characters</li>
+        <li><i class="bi bi-check2-circle me-2"></i> For lost credentials, contact control room</li>
+      </ul>
+
+      <div class="sep"></div>
+
+      <div class="d-flex align-items-center gap-2">
+        <div style="width:48px; height:48px; border-radius:10px; background:rgba(0,200,83,0.08); display:grid; place-items:center; font-weight:700;">📞</div>
+        <div>
+          <div class="small">Emergency Contact</div>
+          <div class="fw-bold">+91 98765 43210</div>
+        </div>
+      </div>
+
+      <footer class="small">Secure · Encrypted · For authorized drivers only</footer>
+    </div>
+
+  </div>
+
+  <!-- Bootstrap JS bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Login form handler with actual API integration
+    const form = document.getElementById('loginForm');
+    const alertPlaceholder = document.getElementById('alert-placeholder');
+
+    function showAlert(message, type='danger'){
+      alertPlaceholder.innerHTML = `<div class="alert alert-${type} alert-sm p-2" role="alert">${message}</div>`;
+    }
+
+    form.addEventListener('submit', async (e) =>{
+      e.preventDefault();
+      alertPlaceholder.innerHTML = '';
+      const ambulance = document.getElementById('ambulance_no').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if(!ambulance || !password){
+        showAlert('Please fill in both Ambulance No. and Password.', 'warning');
+        return;
+      }
+
+      // Show loading message
+      showAlert('Logging in — verifying credentials...', 'info');
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ambulance_no: ambulance,
+            password: password
+          })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          // SUCCESS! Redirect to ticket page
+          showAlert('Login successful! Redirecting...', 'success');
+          setTimeout(() => {
+            window.location.href = '/ticket';
+          }, 500);
+        } else {
+          // Show error message from API
+          showAlert(result.message || 'Login failed. Please check your credentials.', 'danger');
+        }
+      } catch (error) {
+        console.error('Login error:', error);
+        showAlert('Cannot connect to server. Please try again.', 'danger');
+      }
+    });
+
+    document.getElementById('emergencyBtn').addEventListener('click', ()=>{
+      showAlert('Calling emergency contact...', 'info');
+      // In mobile browsers you could do: window.location.href = 'tel:+919876543210'
+    });
+  </script>
+
+</body>
+</html>
